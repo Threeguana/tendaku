@@ -27,7 +27,7 @@ class MasterItemImage extends Model
     /**
      * Hapus file fisik gambar saat record foto dihapus.
      *
-     * Disk aktif mengikuti konfigurasi product_photos_disk; disk public tetap
+     * Disk aktif mengikuti konfigurasi media_disk; disk public tetap
      * diperiksa agar foto lama yang masih tersimpan lokal ikut bersih.
      */
     protected static function booted(): void
@@ -38,7 +38,7 @@ class MasterItemImage extends Model
             }
 
             $disks = array_unique([
-                (string) config('filesystems.product_photos_disk', 'public'),
+                (string) config('filesystems.media_disk', 'public'),
                 'public',
             ]);
 

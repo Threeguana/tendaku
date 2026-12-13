@@ -8,6 +8,8 @@ use App\Models\MasterItem;
 use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OwnerCampingPackageCrudTest extends TestCase
@@ -172,6 +174,66 @@ class OwnerCampingPackageCrudTest extends TestCase
             'master_item_id' => $this->komporV1->id,
             'quantity' => 2,
         ]);
+    }
+
+    public function test_package_photo_is_stored_on_configured_media_disk(): void
+    {
+        config(['filesystems.media_disk' => 'supabase']);
+        Storage::fake('supabase');
+
+        $this->actingAs($this->owner1);
+
+        $file = UploadedFile::fake()->image('paket.jpg', 600, 600)->size(300);
+
+        $this->post(route('vendor.packages.store'), [
+            'name' => 'Paket Foto Supabase',
+            'price' => 250000,
+            'duration_days' => 2,
+            'max_people' => 4,
+            'is_active' => '1',
+            'image' => $file,
+            'items' => [
+                ['master_item_id' => $this->tendaV1->id, 'quantity' => 1],
+            ],
+        ])->assertRedirect(route('vendor.packages.index'));
+
+        $package = CampingPackage::withoutGlobalScope('vendor')
+            ->where('name', 'Paket Foto Supabase')
+            ->firstOrFail();
+
+        $this->assertNotNull($package->image_url);
+
+        $path = 'packages/'.basename((string) parse_url($package->image_url, PHP_URL_PATH));
+        Storage::disk('supabase')->assertExists($path);
+
+        $this->delete(route('vendor.packages.destroy', $package))
+            ->assertRedirect(route('vendor.packages.index'));
+
+        Storage::disk('supabase')->assertMissing($path);
+        $this->assertSoftDeleted('camping_packages', ['id' => $package->id]);
+    }
+
+    public function test_deleting_package_removes_legacy_local_photo(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->owner1);
+
+        Storage::disk('public')->put('packages/legacy-package.jpg', 'legacy image');
+
+        $package = CampingPackage::create([
+            'vendor_id' => $this->vendor1->id,
+            'name' => 'Paket Foto Lokal Lama',
+            'slug' => 'paket-foto-lokal-lama',
+            'price' => 150000,
+            'duration_days' => 1,
+            'image_url' => Storage::disk('public')->url('packages/legacy-package.jpg'),
+        ]);
+
+        $this->delete(route('vendor.packages.destroy', $package))
+            ->assertRedirect(route('vendor.packages.index'));
+
+        Storage::disk('public')->assertMissing('packages/legacy-package.jpg');
     }
 
     public function test_store_rejects_product_owned_by_another_vendor(): void

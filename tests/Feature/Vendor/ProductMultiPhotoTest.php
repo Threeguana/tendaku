@@ -81,7 +81,7 @@ class ProductMultiPhotoTest extends TestCase
 
     public function test_product_photo_is_stored_on_configured_supabase_disk(): void
     {
-        config(['filesystems.product_photos_disk' => 'supabase']);
+        config(['filesystems.media_disk' => 'supabase']);
         Storage::fake('supabase');
 
         $this->actingAs($this->owner);

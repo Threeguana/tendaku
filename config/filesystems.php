@@ -20,16 +20,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Product Photos Disk
+    | Media Upload Disk
     |--------------------------------------------------------------------------
     |
-    | Disk yang dipakai untuk menyimpan foto produk. Default ke disk "public"
-    | (penyimpanan lokal). Ubah ke "supabase" lewat env PRODUCT_PHOTOS_DISK
-    | agar foto produk tersimpan di Supabase Storage.
+    | Disk untuk foto katalog yang tampil publik (produk & paket camping).
+    | Default ke disk "public" (penyimpanan lokal). Ubah ke "supabase" lewat
+    | env MEDIA_DISK agar foto tersimpan di Supabase Storage.
     |
     */
 
-    'product_photos_disk' => env('PRODUCT_PHOTOS_DISK', 'public'),
+    'media_disk' => env('MEDIA_DISK', env('PRODUCT_PHOTOS_DISK', 'public')),
 
     /*
     |--------------------------------------------------------------------------

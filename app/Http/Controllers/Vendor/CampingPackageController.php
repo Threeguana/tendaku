@@ -188,14 +188,55 @@ class CampingPackageController extends Controller
             return null;
         }
 
-        return Storage::url(app(ImageOptimizer::class)->store($request->file('image'), 'packages', 'public'));
+        $disk = $this->mediaDisk();
+
+        return Storage::disk($disk)->url(
+            app(ImageOptimizer::class)->store($request->file('image'), 'packages', $disk)
+        );
     }
 
     protected function deleteStoredImage(?string $imageUrl): void
     {
-        if ($imageUrl && Str::contains($imageUrl, '/storage/packages/')) {
-            Storage::disk('public')->delete(Str::after($imageUrl, '/storage/'));
+        $path = $this->packageImagePath($imageUrl);
+
+        if ($path === null) {
+            return;
         }
+
+        foreach (array_unique([$this->mediaDisk(), 'public']) as $disk) {
+            if (Storage::disk($disk)->exists($path)) {
+                Storage::disk($disk)->delete($path);
+            }
+        }
+    }
+
+    /**
+     * Ambil path relatif foto paket dari URL lokal maupun Supabase.
+     */
+    protected function packageImagePath(?string $imageUrl): ?string
+    {
+        if (! $imageUrl) {
+            return null;
+        }
+
+        $path = parse_url($imageUrl, PHP_URL_PATH) ?: $imageUrl;
+        $bucket = (string) config('filesystems.disks.supabase.bucket', 'foto_produk');
+        $supabasePrefix = "/storage/v1/object/public/{$bucket}/";
+
+        if (Str::startsWith($path, $supabasePrefix)) {
+            $path = Str::after($path, $supabasePrefix);
+        } elseif (Str::startsWith($path, '/storage/')) {
+            $path = Str::after($path, '/storage/');
+        } else {
+            return null;
+        }
+
+        return Str::startsWith($path, 'packages/') ? $path : null;
+    }
+
+    protected function mediaDisk(): string
+    {
+        return (string) config('filesystems.media_disk', 'public');
     }
 
     protected function uniqueSlug(int $vendorId, string $name, ?int $ignoreId = null): string
