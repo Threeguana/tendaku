@@ -285,6 +285,8 @@ class LostItemFlowTest extends TestCase
             ->set("damageFees.{$secondDetail->id}", 100000)
             ->set("returnedItems.{$this->detail->id}", true)
             ->set("returnedItems.{$secondDetail->id}", true)
+            ->set('finePaymentMethod', 'cash')
+            ->set('cashTendered', 130000)
             ->assertSee('Total Denda Kerusakan:')
             ->assertSee('Rp 30.000')
             ->assertSee('Total Denda Barang Hilang:')
