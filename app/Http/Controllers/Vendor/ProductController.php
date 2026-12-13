@@ -112,6 +112,7 @@ class ProductController extends Controller
         }
 
         $storedPaths = [];
+        $photoDisk = $this->productPhotoDisk();
 
         try {
             DB::beginTransaction();
@@ -137,9 +138,9 @@ class ProductController extends Controller
                 : 0;
 
             foreach ($files as $index => $file) {
-                $path = app(ImageOptimizer::class)->store($file, 'products', 'public');
+                $path = app(ImageOptimizer::class)->store($file, 'products', $photoDisk);
                 $storedPaths[] = $path;
-                $imageUrl = Storage::url($path);
+                $imageUrl = Storage::disk($photoDisk)->url($path);
 
                 $isPrimary = ($index === $primaryIndex);
                 if ($isPrimary) {
@@ -164,7 +165,7 @@ class ProductController extends Controller
 
             // Bersihkan file yang sudah terlanjur diunggah agar tidak menjadi orphan file
             foreach ($storedPaths as $path) {
-                Storage::disk('public')->delete($path);
+                Storage::disk($photoDisk)->delete($path);
             }
 
             throw $e;
@@ -233,6 +234,7 @@ class ProductController extends Controller
         }
 
         $storedPaths = [];
+        $photoDisk = $this->productPhotoDisk();
 
         try {
             DB::beginTransaction();
@@ -257,9 +259,9 @@ class ProductController extends Controller
             $createdImages = [];
 
             foreach (array_values($newFiles) as $index => $file) {
-                $path = app(ImageOptimizer::class)->store($file, 'products', 'public');
+                $path = app(ImageOptimizer::class)->store($file, 'products', $photoDisk);
                 $storedPaths[] = $path;
-                $imageUrl = Storage::url($path);
+                $imageUrl = Storage::disk($photoDisk)->url($path);
 
                 $createdImages[] = $product->images()->create([
                     'image_path' => $path,
@@ -313,7 +315,7 @@ class ProductController extends Controller
             DB::rollBack();
 
             foreach ($storedPaths as $path) {
-                Storage::disk('public')->delete($path);
+                Storage::disk($photoDisk)->delete($path);
             }
 
             throw $e;
@@ -367,5 +369,13 @@ class ProductController extends Controller
         if ((int) $product->vendor_id !== (int) $request->user()->vendor_id) {
             abort(403, 'Akses ditolak. Produk ini bukan milik toko Anda.');
         }
+    }
+
+    /**
+     * Disk penyimpanan foto produk (lokal atau Supabase Storage).
+     */
+    protected function productPhotoDisk(): string
+    {
+        return (string) config('filesystems.product_photos_disk', 'public');
     }
 }

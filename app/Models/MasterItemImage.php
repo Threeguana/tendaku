@@ -25,13 +25,27 @@ class MasterItemImage extends Model
     ];
 
     /**
-     * Hapus file fisik gambar dari storage public saat record foto dihapus.
+     * Hapus file fisik gambar saat record foto dihapus.
+     *
+     * Disk aktif mengikuti konfigurasi product_photos_disk; disk public tetap
+     * diperiksa agar foto lama yang masih tersimpan lokal ikut bersih.
      */
     protected static function booted(): void
     {
         static::deleting(function (MasterItemImage $image) {
-            if ($image->image_path && Storage::disk('public')->exists($image->image_path)) {
-                Storage::disk('public')->delete($image->image_path);
+            if (! $image->image_path) {
+                return;
+            }
+
+            $disks = array_unique([
+                (string) config('filesystems.product_photos_disk', 'public'),
+                'public',
+            ]);
+
+            foreach ($disks as $disk) {
+                if (Storage::disk($disk)->exists($image->image_path)) {
+                    Storage::disk($disk)->delete($image->image_path);
+                }
             }
         });
     }

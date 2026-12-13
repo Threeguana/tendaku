@@ -79,6 +79,40 @@ class ProductMultiPhotoTest extends TestCase
         Storage::disk('public')->assertExists($image->image_path);
     }
 
+    public function test_product_photo_is_stored_on_configured_supabase_disk(): void
+    {
+        config(['filesystems.product_photos_disk' => 'supabase']);
+        Storage::fake('supabase');
+
+        $this->actingAs($this->owner);
+
+        $file = UploadedFile::fake()->image('tent_supabase.jpg', 600, 600)->size(500);
+
+        $this->post(route('vendor.products.store'), [
+            'name' => 'Tenda Supabase Storage',
+            'category_id' => $this->category->id,
+            'daily_rate' => 60000,
+            'late_fee_per_day' => 20000,
+            'weight_kg' => 2.2,
+            'description' => 'Produk dengan foto di Supabase Storage.',
+            'images' => [$file],
+            'is_active' => '1',
+        ])->assertRedirect(route('vendor.products.index'));
+
+        $product = MasterItem::where('slug', 'tenda-supabase-storage')->firstOrFail();
+        $image = $product->images()->firstOrFail();
+
+        Storage::disk('supabase')->assertExists($image->image_path);
+        $this->assertSame(
+            Storage::disk('supabase')->url($image->image_path),
+            $image->image_url,
+        );
+
+        $image->delete();
+
+        Storage::disk('supabase')->assertMissing($image->image_path);
+    }
+
     public function test_vendor_can_create_product_with_maximum_5_photos(): void
     {
         $this->actingAs($this->owner);

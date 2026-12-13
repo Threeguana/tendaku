@@ -1,5 +1,8 @@
 <?php
 
+$supabaseUrl = rtrim((string) env('SUPABASE_URL', ''), '/');
+$supabaseBucket = (string) env('SUPABASE_S3_BUCKET', 'foto_produk');
+
 return [
 
     /*
@@ -14,6 +17,19 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Product Photos Disk
+    |--------------------------------------------------------------------------
+    |
+    | Disk yang dipakai untuk menyimpan foto produk. Default ke disk "public"
+    | (penyimpanan lokal). Ubah ke "supabase" lewat env PRODUCT_PHOTOS_DISK
+    | agar foto produk tersimpan di Supabase Storage.
+    |
+    */
+
+    'product_photos_disk' => env('PRODUCT_PHOTOS_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------
@@ -57,6 +73,23 @@ return [
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
+            'report' => false,
+        ],
+
+        'supabase' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => $supabaseBucket,
+            'url' => env('SUPABASE_STORAGE_URL', $supabaseUrl !== ''
+                ? "{$supabaseUrl}/storage/v1/object/public/{$supabaseBucket}"
+                : null),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', $supabaseUrl !== ''
+                ? str_replace('.supabase.co', '.storage.supabase.co', $supabaseUrl).'/storage/v1/s3'
+                : null),
+            'use_path_style_endpoint' => true,
+            'throw' => true,
             'report' => false,
         ],
 
