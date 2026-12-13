@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -92,6 +93,54 @@ class KasirPortalTest extends TestCase
         $this->get(route('vendor.dashboard'))->assertRedirect(route('kasir.dashboard'));
         $this->get(route('vendor.pickup'))->assertRedirect(route('kasir.pickup'));
         $this->get(route('vendor.return'))->assertRedirect(route('kasir.return'));
+    }
+
+    public function test_pickup_photo_is_stored_on_the_documents_disk(): void
+    {
+        Storage::fake('public');
+        config(['filesystems.documents_disk' => 'public']);
+
+        $this->actingAs($this->kasir);
+
+        $rental = Rental::query()->create([
+            'vendor_id' => $this->vendor->id,
+            'user_id' => $this->customer->id,
+            'booking_code' => 'TDK202612130001',
+            'pickup_date' => now()->toDateString(),
+            'return_date' => now()->addDay()->toDateString(),
+            'rental_days' => 1,
+            'subtotal' => 200000,
+            'grand_total' => 200000,
+            'status' => 'confirmed',
+        ]);
+
+        Payment::query()->create([
+            'rental_id' => $rental->id,
+            'vendor_id' => $this->vendor->id,
+            'payment_type' => 'dp',
+            'channel' => 'midtrans',
+            'payment_method' => 'qris',
+            'amount' => 200000,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        Livewire::test(Pickup::class)
+            ->call('selectPickup', (string) $rental->id)
+            ->set('tenantPhoto', UploadedFile::fake()->image('ktp.jpg', 900, 600)->size(400))
+            ->set('tenantKtpUploaded', true)
+            ->set('checkIdentity', true)
+            ->set('checkUnits', true)
+            ->set('checkHandover', true)
+            ->call('confirmPickup')
+            ->assertHasNoErrors();
+
+        $rental->refresh();
+
+        $this->assertSame('picked_up', $rental->status);
+        $this->assertNotNull($rental->ktp_collateral_photo_url);
+        $this->assertStringStartsWith('ktp_collateral/', $rental->ktp_collateral_photo_url);
+        Storage::disk('public')->assertExists($rental->ktp_collateral_photo_url);
     }
 
     public function test_kasir_pickup_blocks_handover_when_dp_unsettled_and_allows_cash_payment(): void

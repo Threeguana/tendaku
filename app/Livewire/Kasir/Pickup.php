@@ -4,6 +4,7 @@ namespace App\Livewire\Kasir;
 
 use App\Models\ItemUnit;
 use App\Models\Rental;
+use App\Services\ImageOptimizer;
 use App\Services\Payment\PaymentService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -227,7 +228,11 @@ class Pickup extends Component
         // Simpan foto jaminan penyewa bila diupload
         $photoPath = null;
         if ($this->tenantPhoto) {
-            $photoPath = $this->tenantPhoto->store('ktp_collateral', 'public');
+            $photoPath = app(ImageOptimizer::class)->store(
+                $this->tenantPhoto,
+                'ktp_collateral',
+                (string) config('filesystems.documents_disk', 'public'),
+            );
         }
 
         DB::transaction(function () use ($rental, $user, $photoPath) {

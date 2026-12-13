@@ -222,13 +222,16 @@ class SettlementManager extends Component
             'paymentNotes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $path = $this->proof->store('settlements/proofs', 'public');
+        $path = $this->proof->store(
+            'settlements/proofs',
+            (string) config('filesystems.documents_disk', 'public'),
+        );
 
         $invoice = $service->markPaid(
             $settlement,
             auth()->user(),
             $this->referenceNumber,
-            Storage::url($path),
+            $path,
             $this->paymentNotes !== '' ? $this->paymentNotes : null,
         );
 
@@ -240,7 +243,7 @@ class SettlementManager extends Component
                 'title' => 'Gagal',
                 'message' => $this->flashError,
             ]);
-            Storage::disk('public')->delete($path);
+            Storage::disk((string) config('filesystems.documents_disk', 'public'))->delete($path);
 
             return;
         }

@@ -84,6 +84,25 @@ class Settlement extends Model
         return $this->status === 'paid';
     }
 
+    /**
+     * URL untuk membuka bukti transfer. Data baru menyimpan path privat,
+     * data lama masih menyimpan URL publik dari disk lokal.
+     */
+    public function proofLink(): ?string
+    {
+        if (blank($this->proof_url)) {
+            return null;
+        }
+
+        if (filter_var($this->proof_url, FILTER_VALIDATE_URL)) {
+            return $this->proof_url;
+        }
+
+        return auth()->user()?->isSuperAdmin()
+            ? route('admin.settlements.proof', $this)
+            : route('vendor.pendapatan.proof', $this);
+    }
+
     public function hasCompleteBankAccount(): bool
     {
         return filled($this->bank_name)

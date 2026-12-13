@@ -299,7 +299,7 @@ class SettlementTest extends TestCase
             $settlement,
             $this->admin,
             'TRX-2026-001',
-            '/storage/settlements/proofs/bukti.jpg',
+            'settlements/proofs/bukti.jpg',
             'Transfer BCA',
         );
 
@@ -310,7 +310,7 @@ class SettlementTest extends TestCase
 
         $this->assertSame('paid', $settlement->status);
         $this->assertSame('TRX-2026-001', $settlement->reference_number);
-        $this->assertSame('/storage/settlements/proofs/bukti.jpg', $settlement->proof_url);
+        $this->assertSame('settlements/proofs/bukti.jpg', $settlement->proof_url);
         $this->assertNotNull($settlement->paid_at);
         $this->assertSame('released', $payment->escrow_status);
 

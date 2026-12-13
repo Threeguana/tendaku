@@ -228,10 +228,10 @@ class SettlementService
         Settlement $settlement,
         User $admin,
         string $referenceNumber,
-        string $proofUrl,
+        string $proofPath,
         ?string $notes = null,
     ): ?VendorInvoice {
-        return DB::transaction(function () use ($settlement, $referenceNumber, $proofUrl, $notes): ?VendorInvoice {
+        return DB::transaction(function () use ($settlement, $referenceNumber, $proofPath, $notes): ?VendorInvoice {
             $settlement = Settlement::withoutGlobalScope('vendor')
                 ->lockForUpdate()
                 ->find($settlement->getKey());
@@ -243,7 +243,7 @@ class SettlementService
             $settlement->update([
                 'status' => 'paid',
                 'reference_number' => $referenceNumber,
-                'proof_url' => $proofUrl,
+                'proof_url' => $proofPath,
                 'paid_at' => now(),
                 'notes' => $notes,
             ]);

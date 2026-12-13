@@ -381,7 +381,11 @@ class BookingController extends Controller
      */
     private function collateralDisks(): array
     {
-        return [Storage::disk('public'), Storage::disk()];
+        return [
+            Storage::disk((string) config('filesystems.documents_disk', 'public')),
+            Storage::disk('public'),
+            Storage::disk(),
+        ];
     }
 
     /**

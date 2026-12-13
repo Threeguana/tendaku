@@ -258,8 +258,11 @@
                             @if ($settlement->reference_number)
                                 <span>Referensi transfer: <span class="font-mono font-semibold text-darkbrown-700">{{ $settlement->reference_number }}</span></span>
                             @endif
-                            @if ($invoice->status === 'paid' && $settlement->proof_url)
-                                <a href="{{ $settlement->proof_url }}" target="_blank" rel="noopener" class="font-semibold text-avocado-700 hover:text-avocado-800">
+                            @php
+                                $proofLink = $settlement->proofLink();
+                            @endphp
+                            @if ($invoice->status === 'paid' && $proofLink)
+                                <a href="{{ $proofLink }}" target="_blank" rel="noopener" class="font-semibold text-avocado-700 hover:text-avocado-800">
                                     Lihat bukti transfer
                                 </a>
                             @endif

@@ -336,8 +336,11 @@
                     @if ($detail->reference_number)
                         <p class="text-darkbrown-600"><span class="font-semibold">Referensi:</span> {{ $detail->reference_number }}</p>
                     @endif
-                    @if ($detail->proof_url)
-                        <a href="{{ $detail->proof_url }}" target="_blank" class="inline-flex font-bold text-avocado-700 underline">
+                    @php
+                        $proofLink = $detail->proofLink();
+                    @endphp
+                    @if ($proofLink)
+                        <a href="{{ $proofLink }}" target="_blank" class="inline-flex font-bold text-avocado-700 underline">
                             Lihat bukti transfer
                         </a>
                     @endif

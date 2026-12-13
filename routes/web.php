@@ -19,6 +19,7 @@ use App\Http\Controllers\Customer\StoreController;
 use App\Http\Controllers\Kasir\FineQrisImageController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ReverseGeocodingController;
+use App\Http\Controllers\SettlementProofController;
 use App\Http\Controllers\Vendor\CampingPackageController;
 use App\Http\Controllers\Vendor\CashierController;
 use App\Http\Controllers\Vendor\CategoryController;
@@ -197,6 +198,8 @@ Route::middleware(['super_admin'])
         Route::view('settlements', 'admin.settlements.index')->name('settlements');
         Route::get('settlements/{settlement}/invoice', [SettlementInvoiceController::class, 'print'])
             ->name('settlements.invoice');
+        Route::get('settlements/{settlement}/proof', SettlementProofController::class)
+            ->name('settlements.proof');
     });
 
 // Rute Modul KASIR & POS Toko (Role: vendor_admin / Kasir)
@@ -232,6 +235,8 @@ Route::middleware(['auth', 'verified', 'vendor.owner', 'vendor.active'])
             ->name('pendapatan.request');
         Route::get('pendapatan/{settlement}/invoice', [VendorSettlementInvoiceController::class, 'print'])
             ->name('pendapatan.invoice');
+        Route::get('pendapatan/{settlement}/proof', SettlementProofController::class)
+            ->name('pendapatan.proof');
 
         Route::resource('products', ProductController::class);
         Route::resource('packages', CampingPackageController::class)

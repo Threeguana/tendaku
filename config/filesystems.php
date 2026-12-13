@@ -33,6 +33,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Document Upload Disk
+    |--------------------------------------------------------------------------
+    |
+    | Disk untuk dokumen internal yang tidak boleh diakses publik (foto jaminan
+    | KTP dan bukti transfer settlement). Default ke disk "public" agar
+    | pengembangan lokal tetap jalan tanpa kredensial Supabase. Di produksi
+    | set DOCUMENTS_DISK=supabase_private (bucket privat).
+    |
+    */
+
+    'documents_disk' => env('DOCUMENTS_DISK', 'public'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
     |
@@ -89,6 +103,25 @@ return [
                 ? str_replace('.supabase.co', '.storage.supabase.co', $supabaseUrl).'/storage/v1/s3'
                 : null),
             'use_path_style_endpoint' => true,
+            'throw' => true,
+            'report' => false,
+        ],
+
+        /*
+         * Bucket privat untuk dokumen internal (KTP & bukti transfer).
+         * Tidak punya URL publik; file disajikan lewat route ber-otorisasi.
+         */
+        'supabase_private' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_ACCESS_KEY_ID'),
+            'secret' => env('SUPABASE_S3_SECRET_ACCESS_KEY'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_PRIVATE_S3_BUCKET', 'dokumen_internal'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT', $supabaseUrl !== ''
+                ? str_replace('.supabase.co', '.storage.supabase.co', $supabaseUrl).'/storage/v1/s3'
+                : null),
+            'use_path_style_endpoint' => true,
+            'visibility' => 'private',
             'throw' => true,
             'report' => false,
         ],

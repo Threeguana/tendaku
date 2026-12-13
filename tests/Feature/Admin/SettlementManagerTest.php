@@ -12,7 +12,6 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRevenueFixtures;
 use Tests\TestCase;
@@ -225,9 +224,9 @@ class SettlementManagerTest extends TestCase
         $this->assertSame('BCA-20261026-001', $settlement->reference_number);
         $this->assertNotNull($settlement->paid_at);
         $this->assertNotNull($settlement->proof_url);
-        $this->assertStringContainsString('/storage/settlements/proofs/', $settlement->proof_url);
+        $this->assertStringStartsWith('settlements/proofs/', $settlement->proof_url);
 
-        Storage::disk('public')->assertExists(Str::after($settlement->proof_url, '/storage/'));
+        Storage::disk('public')->assertExists($settlement->proof_url);
 
         $this->assertDatabaseHas('vendor_invoices', [
             'settlement_id' => $settlement->id,
@@ -235,6 +234,31 @@ class SettlementManagerTest extends TestCase
             'status' => 'paid',
             'total' => $settlement->net_payout,
         ]);
+    }
+
+    public function test_proof_transfer_is_served_only_to_superadmin_and_the_owning_vendor_owner(): void
+    {
+        Storage::fake('public');
+
+        $settlement = $this->createDraftSettlement();
+        app(SettlementService::class)->approve($settlement, $this->superAdmin);
+        $settlement->update(['proof_url' => 'settlements/proofs/bukti-transfer.pdf']);
+        Storage::disk('public')->put('settlements/proofs/bukti-transfer.pdf', 'contoh bukti transfer');
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.settlements.proof', $settlement))
+            ->assertOk();
+
+        $this->actingAs($this->vendorOwner)
+            ->get(route('vendor.pendapatan.proof', $settlement))
+            ->assertOk();
+
+        $otherVendor = $this->createRevenueVendor('Vendor Lain');
+        $otherOwner = $this->createRevenueUser('vendor_owner', $otherVendor);
+
+        $this->actingAs($otherOwner)
+            ->get(route('vendor.pendapatan.proof', $settlement))
+            ->assertForbidden();
     }
 
     public function test_payment_modal_shows_the_vendor_bank_account(): void
