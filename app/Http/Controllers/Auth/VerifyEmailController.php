@@ -24,12 +24,23 @@ class VerifyEmailController extends Controller
         $hash = (string) $request->route('hash');
 
         /** @var User|null $user */
-        $user = $request->user() ?: User::find($userId);
+        $user = User::find($userId);
 
         if (! $user || ! hash_equals((string) $user->getKey(), (string) $userId) ||
             ! hash_equals(sha1($user->getEmailForVerification()), $hash)
         ) {
             throw new AuthorizationException('Tautan verifikasi tidak valid atau kedaluwarsa.');
+        }
+
+        $currentUser = $request->user();
+
+        // Tautan verifikasi sering dibuka dari aplikasi email yang memakai sesi
+        // akun lain. Jangan tolak tautan yang sah hanya karena sesi tersebut;
+        // akhiri sesi lama agar tidak tercampur dengan akun yang diverifikasi.
+        if ($currentUser !== null && ! $currentUser->is($user)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
         }
 
         if (! $user->hasVerifiedEmail()) {

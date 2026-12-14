@@ -8,6 +8,7 @@ use App\Models\MasterItem;
 use App\Models\Rental;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorPaymentSetting;
 use App\Services\VendorAnalyticsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -243,6 +244,33 @@ class OwnerAnalyticsTest extends TestCase
         $response->assertViewHas(['metrics', 'vendor', 'selectedPeriod']);
         $response->assertSee('Dashboard Owner');
         $response->assertSee('Omzet Harian');
+    }
+
+    public function test_owner_dashboard_shows_bank_account_destination(): void
+    {
+        VendorPaymentSetting::query()->create([
+            'vendor_id' => $this->vendor1->id,
+            'bank_name' => 'Bank Jatim',
+            'bank_account_number' => '1234567890',
+            'bank_account_name' => 'Toko Pendaki',
+        ]);
+
+        $this->actingAs($this->owner1)
+            ->get(route('vendor.owner.dashboard', ['period' => 'today']))
+            ->assertOk()
+            ->assertSee('Rekening Tujuan')
+            ->assertSee('Bank Jatim')
+            ->assertSee('1234567890')
+            ->assertSee('Toko Pendaki');
+    }
+
+    public function test_owner_dashboard_prompts_to_fill_bank_account_when_missing(): void
+    {
+        $this->actingAs($this->owner1)
+            ->get(route('vendor.owner.dashboard', ['period' => 'today']))
+            ->assertOk()
+            ->assertSee('Belum diatur')
+            ->assertSee('Atur Rekening');
     }
 
     public function test_daily_revenue_histogram_renders_scaled_bars(): void

@@ -56,10 +56,10 @@
                 @endforeach
             </section>
 
-            <div class="lg:col-span-4 min-w-0">
+            <div class="lg:col-span-4 min-w-0 flex flex-col gap-4">
                 <section
                     aria-labelledby="heading-monitoring-masalah"
-                    class="h-full rounded-xl border border-wheat-300/80 bg-white overflow-hidden flex flex-col"
+                    class="flex-1 rounded-xl border border-wheat-300/80 bg-white overflow-hidden flex flex-col"
                 >
                     <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-wheat-200 bg-[#FDFBF7]/70">
                         <div class="min-w-0">
@@ -136,6 +136,10 @@
                         </a>
                     </div>
                 </section>
+
+                <div id="rekening-tujuan" class="min-w-0">
+                    <livewire:vendor.bank-account-settings />
+                </div>
             </div>
         </div>
 

@@ -159,7 +159,9 @@
                 <p class="mt-1 text-[11px] text-darkbrown-500">Komisi 5% dari nilai sewa, minimum Rp2.500 per rental.</p>
             </x-card>
 
-            <livewire:vendor.bank-account-settings />
+            <div id="rekening-tujuan" class="min-w-0">
+                <livewire:vendor.bank-account-settings />
+            </div>
         </div>
 
         <x-card
