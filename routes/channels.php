@@ -18,3 +18,7 @@ Broadcast::channel('vendor.{vendorId}', function (User $user, int $vendorId): bo
         && $user->vendor_id !== null
         && (int) $user->vendor_id === $vendorId;
 });
+
+Broadcast::channel('customer.{customerId}', function (User $user, int $customerId): bool {
+    return (int) $user->id === $customerId;
+});

@@ -34,7 +34,10 @@
         $balance = (float) $receipt['balance'];
     @endphp
 
-    <div class="space-y-5">
+    <div class="space-y-5"
+         data-customer-realtime-refresh="rental-status"
+         data-customer-poll="30"
+         data-booking-code="{{ $rental->booking_code }}">
         {{-- Ringkasan kode sewa --}}
         <section class="overflow-hidden rounded-2xl border border-wheat-200 bg-gradient-to-r from-avocado-50 via-wheat-50 to-sunglow-50 p-5 shadow-tendaku-sm sm:p-6">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

@@ -39,7 +39,9 @@
         $currentStatus = $status ?? '';
     @endphp
 
-    <div class="space-y-6 py-4 sm:py-6">
+    <div class="space-y-6 py-4 sm:py-6"
+         data-customer-realtime-refresh="history"
+         data-customer-poll="45">
         {{-- Status filters --}}
         @include(
             'customer.booking.partials.status-filters',

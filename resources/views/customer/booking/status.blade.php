@@ -281,7 +281,11 @@
     @endphp
     @endif
 
-    <div @if($hasRental) x-data="statusPage({{ \Illuminate\Support\Js::from($pageConfig) }})" @endif class="py-4 sm:py-6">
+    <div @if($hasRental) x-data="statusPage({{ \Illuminate\Support\Js::from($pageConfig) }})" @endif
+         data-customer-realtime-refresh="status"
+         data-customer-poll="30"
+         @if($hasRental) data-booking-code="{{ $rental->booking_code }}" @endif
+         class="py-4 sm:py-6">
 
         @include('customer.booking.status.sections.expired-notice')
 

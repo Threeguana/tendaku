@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Booking\RentalService;
+use App\Services\Realtime\CustomerRealtimeNotifier;
 use App\Services\Realtime\VendorRealtimeNotifier;
 use App\Traits\BelongsToVendor;
 use Carbon\Carbon;
@@ -14,6 +15,30 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Rental extends Model
 {
     use BelongsToVendor, HasFactory;
+
+    /**
+     * Kolom yang memengaruhi tampilan riwayat/status sewa di sisi customer.
+     *
+     * Perubahan pada kolom ini memicu ping realtime ke halaman customer.
+     */
+    private const CUSTOMER_VISIBLE_FIELDS = [
+        'pickup_date',
+        'pickup_time',
+        'return_date',
+        'return_time',
+        'actual_return_date',
+        'picked_up_at',
+        'returned_at',
+        'completed_at',
+        'cancelled_at',
+        'cancel_reason',
+        'expires_at',
+        'grand_total',
+        'final_total',
+        'total_late_fee',
+        'total_damage_fee',
+        'ktp_collateral_status',
+    ];
 
     protected $fillable = [
         'vendor_id',
@@ -311,7 +336,7 @@ class Rental extends Model
     }
 
     /**
-     * Ping realtime ke bell vendor saat pesanan baru masuk atau status berubah.
+     * Ping realtime ke bell vendor dan halaman customer saat data berubah.
      */
     protected static function booted(): void
     {
@@ -321,18 +346,41 @@ class Rental extends Model
                 VendorRealtimeNotifier::REASON_RENTAL_CREATED,
                 $rental->booking_code,
             );
+
+            CustomerRealtimeNotifier::ping(
+                $rental->user_id !== null ? (int) $rental->user_id : null,
+                CustomerRealtimeNotifier::REASON_RENTAL_CREATED,
+                $rental->booking_code,
+                $rental->status,
+            );
         });
 
         static::updated(function (Rental $rental): void {
-            if (! $rental->wasChanged('status')) {
+            if ($rental->wasChanged('status')) {
+                VendorRealtimeNotifier::ping(
+                    (int) $rental->vendor_id,
+                    VendorRealtimeNotifier::REASON_RENTAL_STATUS_CHANGED,
+                    $rental->booking_code,
+                );
+
+                CustomerRealtimeNotifier::ping(
+                    $rental->user_id !== null ? (int) $rental->user_id : null,
+                    CustomerRealtimeNotifier::REASON_RENTAL_STATUS_CHANGED,
+                    $rental->booking_code,
+                    $rental->status,
+                );
+
                 return;
             }
 
-            VendorRealtimeNotifier::ping(
-                (int) $rental->vendor_id,
-                VendorRealtimeNotifier::REASON_RENTAL_STATUS_CHANGED,
-                $rental->booking_code,
-            );
+            if ($rental->wasChanged(self::CUSTOMER_VISIBLE_FIELDS)) {
+                CustomerRealtimeNotifier::ping(
+                    $rental->user_id !== null ? (int) $rental->user_id : null,
+                    CustomerRealtimeNotifier::REASON_RENTAL_UPDATED,
+                    $rental->booking_code,
+                    $rental->status,
+                );
+            }
         });
     }
 }

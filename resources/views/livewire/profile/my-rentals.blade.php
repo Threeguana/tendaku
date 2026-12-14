@@ -3,6 +3,7 @@
 use App\Models\Rental;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 
 new class extends Component
@@ -13,6 +14,15 @@ new class extends Component
     public function setTab(string $tab): void
     {
         $this->tab = $tab === 'riwayat' ? 'riwayat' : 'aktif';
+    }
+
+    /**
+     * Render ulang daftar sewa saat ping realtime customer diterima.
+     */
+    #[On('customer:refresh')]
+    public function refreshRentals(): void
+    {
+        // Livewire merender ulang komponen setelah aksi ini selesai.
     }
 
     /**

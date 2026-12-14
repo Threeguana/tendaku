@@ -19,7 +19,8 @@
     @stack('styles')
     @livewireStyles
 </head>
-<body class="min-h-full flex flex-col font-sans antialiased bg-[#FDFBF7] text-darkbrown-800 selection:bg-sunglow-300 selection:text-darkbrown-900">
+<body class="min-h-full flex flex-col font-sans antialiased bg-[#FDFBF7] text-darkbrown-800 selection:bg-sunglow-300 selection:text-darkbrown-900"
+      @if(auth()->user()?->hasVerifiedEmail()) data-customer-realtime='@json(\App\Services\Realtime\CustomerRealtimeNotifier::clientConfig(auth()->id()))' @endif
     <x-navbar role="customer" />
 
     @isset($header)

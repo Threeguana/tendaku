@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PaymentStatus;
+use App\Services\Realtime\CustomerRealtimeNotifier;
 use App\Traits\BelongsToVendor;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -229,6 +230,52 @@ class Payment extends Model
     public function rental(): BelongsTo
     {
         return $this->belongsTo(Rental::class);
+    }
+
+    /**
+     * Ping realtime ke halaman customer saat tagihan dibuat atau berubah status.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Payment $payment): void {
+            self::pingCustomer(
+                $payment,
+                CustomerRealtimeNotifier::REASON_PAYMENT_CREATED,
+            );
+        });
+
+        static::updated(function (Payment $payment): void {
+            if (! $payment->wasChanged('status')) {
+                return;
+            }
+
+            self::pingCustomer(
+                $payment,
+                CustomerRealtimeNotifier::REASON_PAYMENT_STATUS_CHANGED,
+            );
+        });
+    }
+
+    private static function pingCustomer(Payment $payment, string $reason): void
+    {
+        if (! CustomerRealtimeNotifier::enabled()) {
+            return;
+        }
+
+        $rental = $payment->rental()
+            ->withoutGlobalScope('vendor')
+            ->first(['id', 'user_id', 'booking_code', 'status']);
+
+        if (! $rental) {
+            return;
+        }
+
+        CustomerRealtimeNotifier::ping(
+            $rental->user_id !== null ? (int) $rental->user_id : null,
+            $reason,
+            $rental->booking_code,
+            $rental->status,
+        );
     }
 
     public function vendor(): BelongsTo
