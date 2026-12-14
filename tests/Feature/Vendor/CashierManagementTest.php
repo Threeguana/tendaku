@@ -5,6 +5,7 @@ namespace Tests\Feature\Vendor;
 use App\Livewire\Vendor\CashierManager;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorPaymentSetting;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -90,6 +91,15 @@ class CashierManagementTest extends TestCase
             'vendor_id' => null,
             'is_active' => true,
         ]);
+
+        foreach ([$this->vendorA, $this->vendorB] as $vendor) {
+            VendorPaymentSetting::query()->create([
+                'vendor_id' => $vendor->id,
+                'bank_name' => 'Bank Jatim',
+                'bank_account_number' => '1234567890',
+                'bank_account_name' => 'Pemilik '.$vendor->name,
+            ]);
+        }
     }
 
     public function test_unauthenticated_user_cannot_access_cashier_management(): void
@@ -159,6 +169,52 @@ class CashierManagementTest extends TestCase
 
         // Verifikasi sesi login Owner tetap terjaga (tidak tergantikan oleh kasir baru)
         $this->assertSame($this->ownerA->id, auth()->id());
+    }
+
+    public function test_owner_must_fill_bank_account_before_creating_a_cashier(): void
+    {
+        VendorPaymentSetting::query()->where('vendor_id', $this->vendorA->id)->delete();
+
+        $this->actingAs($this->ownerA);
+
+        $this->get(route('vendor.cashiers.index'))
+            ->assertOk()
+            ->assertSee('Isi Rekening Tujuan dulu sebelum menambah kasir')
+            ->assertSee('Atur Rekening Tujuan')
+            ->assertSee('aria-describedby="cashier-bank-requirement"', false);
+
+        Livewire::test(CashierManager::class)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', false)
+            ->assertSet('feedbackType', 'error')
+            ->assertHasErrors(['bank_account']);
+
+        Livewire::test(CashierManager::class)
+            ->set('name', 'Kasir Tanpa Rekening')
+            ->set('email', 'tanparekening@gmail.com')
+            ->set('phone', '081299887766')
+            ->set('password', 'password123')
+            ->set('password_confirmation', 'password123')
+            ->call('createCashier')
+            ->assertHasErrors(['bank_account']);
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'tanparekening@gmail.com',
+        ]);
+    }
+
+    public function test_owner_with_bank_account_can_open_the_create_cashier_modal(): void
+    {
+        $this->actingAs($this->ownerA);
+
+        $this->get(route('vendor.cashiers.index'))
+            ->assertOk()
+            ->assertDontSee('Isi Rekening Tujuan dulu sebelum menambah kasir');
+
+        Livewire::test(CashierManager::class)
+            ->call('openCreateModal')
+            ->assertSet('showCreateModal', true)
+            ->assertHasNoErrors();
     }
 
     public function test_create_cashier_validation_errors(): void

@@ -70,6 +70,12 @@ class CashierManager extends Component
 
     public function openCreateModal(): void
     {
+        if (! $this->hasBankAccount()) {
+            $this->requireBankAccount();
+
+            return;
+        }
+
         $this->resetForm();
         $this->resetValidation();
         $this->showCreateModal = true;
@@ -89,6 +95,12 @@ class CashierManager extends Component
 
         if (! $owner || ! $owner->vendor_id) {
             abort(403, 'Akses ditolak. Toko vendor tidak ditemukan.');
+        }
+
+        if (! $this->hasBankAccount()) {
+            $this->requireBankAccount();
+
+            return;
         }
 
         $this->email = Str::lower(trim($this->email));
@@ -296,6 +308,38 @@ class CashierManager extends Component
             ->findOrFail($id);
     }
 
+    /**
+     * Rekening tujuan wajib ada sebelum akun kasir dibuat. Seluruh pendapatan
+     * toko dicairkan lewat transfer bank, jadi tanpa rekening settlement tidak
+     * bisa diproses.
+     */
+    private function hasBankAccount(): bool
+    {
+        $owner = Auth::user();
+
+        if (! $owner?->vendor_id) {
+            return false;
+        }
+
+        return filled($owner->vendor?->paymentSetting?->bank_account_number);
+    }
+
+    private function requireBankAccount(): void
+    {
+        $message = 'Lengkapi Rekening Tujuan terlebih dahulu sebelum menambahkan akun kasir.';
+
+        $this->showCreateModal = false;
+        $this->feedbackMessage = $message;
+        $this->feedbackType = 'error';
+        $this->addError('bank_account', $message);
+
+        $this->dispatch('toast', [
+            'type' => 'error',
+            'title' => 'Rekening Tujuan Belum Diisi',
+            'message' => $message,
+        ]);
+    }
+
     public function render()
     {
         $owner = Auth::user();
@@ -320,6 +364,7 @@ class CashierManager extends Component
 
         return view('livewire.vendor.cashier-manager', [
             'cashiers' => $cashiers,
+            'bankConfigured' => $this->hasBankAccount(),
         ]);
     }
 }

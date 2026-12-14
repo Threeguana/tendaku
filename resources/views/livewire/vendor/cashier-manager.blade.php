@@ -41,7 +41,10 @@
             <!-- Tambah Kasir Button -->
             <button wire:click="openCreateModal"
                     type="button"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-avocado-600 hover:bg-avocado-700 active:bg-avocado-800 transition shadow-sm shrink-0">
+                    @disabled(! $bankConfigured)
+                    @if (! $bankConfigured) aria-describedby="cashier-bank-requirement" title="Isi Rekening Tujuan terlebih dahulu" @endif
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm shrink-0
+                    {{ $bankConfigured ? 'text-white bg-avocado-600 hover:bg-avocado-700 active:bg-avocado-800' : 'text-darkbrown-400 bg-wheat-200 border border-wheat-300 cursor-not-allowed' }}">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -49,6 +52,37 @@
             </button>
         </div>
     </div>
+
+    @if (! $bankConfigured)
+        <!-- Rekening tujuan wajib diisi sebelum akun kasir dibuat -->
+        <div id="cashier-bank-requirement"
+             class="rounded-2xl border border-goldenrod-300 bg-goldenrod-50 p-4 sm:p-5 shadow-tendaku-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-goldenrod-100 text-goldenrod-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 space-y-1.5">
+                    <p class="text-sm font-extrabold text-goldenrod-900">
+                        Isi Rekening Tujuan dulu sebelum menambah kasir
+                    </p>
+                    <p class="text-xs leading-relaxed text-goldenrod-800">
+                        Kasir memproses transaksi POS dan pembayaran toko. Seluruh pendapatan itu dicairkan
+                        lewat transfer bank, jadi rekening tujuan harus valid lebih dulu. Tanpa rekening,
+                        settlement toko tidak bisa ditransfer ke mana pun.
+                    </p>
+                    <a href="{{ route('vendor.pendapatan') }}#rekening-tujuan"
+                       class="inline-flex items-center gap-1.5 pt-1 text-xs font-bold text-goldenrod-900 underline decoration-goldenrod-400 underline-offset-2 hover:text-goldenrod-700">
+                        Atur Rekening Tujuan
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <!-- Cashier List Table -->
     <div class="bg-white rounded-2xl border border-wheat-200 shadow-tendaku-sm overflow-hidden">
@@ -155,17 +189,26 @@
                                     <p class="text-xs text-darkbrown-500">
                                         {{ filled($search) || $statusFilter !== 'all'
                                             ? 'Tidak ada akun kasir yang cocok dengan filter atau kata kunci pencarian.'
-                                            : 'Buat akun kasir untuk memberikan staf toko Anda akses transaksi POS secara mandiri.' }}
+                                            : ($bankConfigured
+                                                ? 'Buat akun kasir untuk memberikan staf toko Anda akses transaksi POS secara mandiri.'
+                                                : 'Isi Rekening Tujuan lebih dulu, lalu tambahkan akun kasir untuk staf toko Anda.') }}
                                     </p>
                                     @if (!filled($search) && $statusFilter === 'all')
-                                        <button wire:click="openCreateModal"
-                                                type="button"
-                                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-avocado-600 hover:bg-avocado-700 transition shadow-sm mt-2">
-                                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                                            </svg>
-                                            <span>Tambah Kasir Sekarang</span>
-                                        </button>
+                                        @if ($bankConfigured)
+                                            <button wire:click="openCreateModal"
+                                                    type="button"
+                                                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-avocado-600 hover:bg-avocado-700 transition shadow-sm mt-2">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                                </svg>
+                                                <span>Tambah Kasir Sekarang</span>
+                                            </button>
+                                        @else
+                                            <a href="{{ route('vendor.pendapatan') }}#rekening-tujuan"
+                                               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-avocado-600 hover:bg-avocado-700 transition shadow-sm mt-2">
+                                                <span>Atur Rekening Tujuan</span>
+                                            </a>
+                                        @endif
                                     @endif
                                 </div>
                             </td>
