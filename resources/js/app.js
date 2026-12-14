@@ -1,5 +1,6 @@
 import { createIcons } from "lucide";
 import * as icons from "./lucide-icons.js";
+import "./realtime.js";
 import "./components/smooth-scroll.js";
 import "./components/form-draft.js";
 import "./components/location-picker.js";

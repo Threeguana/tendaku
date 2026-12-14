@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Mail\RentalReturnReminderMail;
+use App\Models\ItemCategory;
+use App\Models\MasterItem;
 use App\Models\Rental;
+use App\Models\RentalDetail;
 use App\Models\User;
 use App\Models\Vendor;
 use Carbon\Carbon;
@@ -128,5 +131,50 @@ class RentalReturnReminderTest extends TestCase
             ->assertExitCode(0);
 
         Mail::assertNothingSent();
+    }
+
+    public function test_reminder_email_uses_due_today_and_late_fee_per_item_per_day_wording(): void
+    {
+        Carbon::setTestNow('2026-11-10 12:00:00');
+
+        $rental = Rental::factory()->create([
+            'vendor_id' => $this->vendor->id,
+            'user_id' => $this->customer->id,
+            'booking_code' => 'TND-REMIND-05',
+            'status' => 'picked_up',
+            'return_date' => '2026-11-10',
+            'return_time' => '16:00:00',
+            'return_reminder_sent_at' => null,
+        ]);
+
+        $item = MasterItem::query()->create([
+            'vendor_id' => $this->vendor->id,
+            'category_id' => ItemCategory::query()->create([
+                'vendor_id' => $this->vendor->id,
+                'name' => 'Tenda',
+                'slug' => 'tenda-'.uniqid(),
+            ])->id,
+            'name' => 'Tenda 4P',
+            'slug' => 'tenda-4p-'.uniqid(),
+            'daily_rate' => 50000,
+            'late_fee_per_day' => 25000,
+            'is_active' => true,
+        ]);
+
+        RentalDetail::query()->create([
+            'rental_id' => $rental->id,
+            'master_item_id' => $item->id,
+            'daily_rate_snapshot' => 50000,
+            'late_fee_per_day_snapshot' => 25000,
+        ]);
+
+        $mailable = new RentalReturnReminderMail($rental->fresh());
+
+        $mailable->assertSeeInHtml('HARI INI');
+        $mailable->assertSeeInHtml('Tenda 4P');
+        $mailable->assertSeeInHtml('Rp 25.000');
+        $mailable->assertSeeInHtml('per barang per hari');
+        $mailable->assertSeeInHtml('bukan per jam');
+        $mailable->assertDontSeeInHtml('per jam/hari');
     }
 }

@@ -100,6 +100,34 @@
             padding: 10px 12px;
             border-bottom: 1px solid #f2eae2;
         }
+        .late-fee-box {
+            background-color: #fdf3f2;
+            border: 1px solid #f3c7c1;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: #6b2f28;
+        }
+        .late-fee-box h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #8a2f24;
+        }
+        .late-fee-box p {
+            margin: 8px 0;
+        }
+        .late-fee-box ul {
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+        .late-fee-box li {
+            margin: 3px 0;
+        }
+        .late-fee-note {
+            font-size: 12px;
+            color: #8c5b54;
+        }
         .btn-wrapper {
             text-align: center;
             margin: 28px 0 16px 0;
@@ -134,7 +162,7 @@
         <div class="content">
             <p style="margin-top: 0; font-size: 15px;">Halo <strong>{{ $customerName }}</strong>,</p>
             <p style="font-size: 13px; color: #4f423b;">
-                Ini adalah pengingat bahwa masa sewa peralatan camping Anda untuk booking <strong>#{{ $rental->booking_code }}</strong> akan segera berakhir dalam <strong>5 jam ke depan</strong>.
+                Ini adalah pengingat bahwa masa sewa peralatan camping Anda untuk booking <strong>#{{ $rental->booking_code }}</strong> berakhir <strong>{{ $dueLabel }}</strong>.
             </p>
 
             <div class="time-box">
@@ -163,8 +191,8 @@
                 <tbody>
                     @forelse($items as $item)
                         <tr>
-                            <td>{{ $item->item_name ?? $item->masterItem?->name ?? 'Peralatan Camping' }}</td>
-                            <td style="text-align: center; font-weight: 700;">{{ $item->quantity }} unit</td>
+                            <td>{{ $item['name'] }}</td>
+                            <td style="text-align: center; font-weight: 700;">{{ $item['quantity'] }} unit</td>
                         </tr>
                     @empty
                         <tr>
@@ -174,12 +202,39 @@
                 </tbody>
             </table>
 
+            @if($lateFee)
+                <div class="late-fee-box">
+                    <h3>Denda Keterlambatan</h3>
+                    <p>
+                        Jika barang dikembalikan melewati tanggal batas kembali, akan dikenakan denda
+                        <strong>per barang per hari</strong> (bukan per jam) sesuai tarif saat booking:
+                    </p>
+                    <ul>
+                        @foreach($lateFee['items'] as $row)
+                            <li>
+                                {{ $row['name'] }}:
+                                <strong>Rp {{ number_format($row['rate'], 0, ',', '.') }}/hari</strong>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p>
+                        Total denda berjalan <strong>Rp {{ number_format($lateFee['daily_total'], 0, ',', '.') }} per hari</strong>
+                        untuk seluruh barang{{ $lateFee['uniform_rate'] === null ? ' (tarif tiap barang dapat berbeda)' : '' }}.
+                        Contoh: terlambat 3 hari = <strong>Rp {{ number_format($lateFee['example_three_days'], 0, ',', '.') }}</strong>.
+                    </p>
+                    <p class="late-fee-note">
+                        Denda dihitung per tanggal: kembali di tanggal jatuh tempo = 0 hari,
+                        kembali sehari setelahnya = 1 hari, dan seterusnya.
+                    </p>
+                </div>
+            @endif
+
             <div style="margin-top: 20px; font-size: 12px; color: #6d5b52; background: #faf8f4; padding: 12px; border-radius: 8px;">
                 <strong>Tips Pengembalian:</strong>
                 <ul style="margin: 6px 0 0 0; padding-left: 20px;">
                     <li>Pastikan tenda dan peralatan dalam keadaan kering dan bersih.</li>
                     <li>Periksa kembali pasak, frame, dan aksesoris agar tidak ada yang tertinggal.</li>
-                    <li>Pengembalian tepat waktu membantu menghindari denda keterlambatan per jam/hari.</li>
+                    <li>Pengembalian tepat waktu membantu menghindari denda keterlambatan yang dihitung per barang per hari.</li>
                 </ul>
             </div>
 

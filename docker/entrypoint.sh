@@ -21,9 +21,25 @@ if [ "${RUN_QUEUE_WORKER:-true}" = "true" ]; then
         export HOME=/tmp
         while true; do
             if [ "$(id -u)" = "0" ]; then
-                su -p -s /bin/sh www-data -c "php artisan queue:work --sleep=3 --tries=3 --timeout=30 --max-time=3600" || true
+                su -p -s /bin/sh www-data -c "php artisan queue:work --sleep=1 --tries=3 --timeout=90 --max-time=3600" || true
             else
-                php artisan queue:work --sleep=3 --tries=3 --timeout=30 --max-time=3600 || true
+                php artisan queue:work --sleep=1 --tries=3 --timeout=90 --max-time=3600 || true
+            fi
+            sleep 2
+        done
+    ) &
+fi
+
+# Scheduler di background: expire pending, rekonsiliasi pembayaran, pengingat
+# pengembalian, dan settlement mingguan. Set RUN_SCHEDULER=false untuk mematikan.
+if [ "${RUN_SCHEDULER:-true}" = "true" ]; then
+    (
+        export HOME=/tmp
+        while true; do
+            if [ "$(id -u)" = "0" ]; then
+                su -p -s /bin/sh www-data -c "php artisan schedule:work" || true
+            else
+                php artisan schedule:work || true
             fi
             sleep 2
         done

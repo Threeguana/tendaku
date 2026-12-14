@@ -4,11 +4,20 @@ namespace App\Livewire\Kasir;
 
 use App\Models\NotificationLog;
 use App\Models\Rental;
+use App\Services\Realtime\VendorRealtimeNotifier;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class NotificationBell extends Component
 {
+    /**
+     * Dipanggil dari listener Echo (atau event Livewire lain) untuk
+     * mengambil ulang data notifikasi tanpa reload halaman.
+     */
+    #[On('notifications:refresh')]
+    public function refreshNotifications(): void {}
+
     public function render()
     {
         $user = Auth::user();
@@ -58,6 +67,7 @@ class NotificationBell extends Component
             'pendingCount' => $pendingCount,
             'lostUnitNotifs' => $lostUnitNotifs,
             'lostUnitCount' => $lostUnitCount,
+            'realtime' => VendorRealtimeNotifier::clientConfig($vendorId ? (int) $vendorId : null),
         ]);
     }
 }

@@ -199,7 +199,8 @@ class ReturnReminderService
     {
         $name = $rental->customer?->name ?? $rental->guest_name ?? 'Pelanggan';
         $vendorName = $rental->vendor?->name ?? 'TENDAKU';
-        $returnDate = $rental->return_date ? $this->formatDate($rental->return_date) : '-';
+        $returnAt = $rental->returnDateTime();
+        $returnLabel = $this->formatDate($returnAt).' pukul '.$returnAt->format('H:i').' WIB';
 
         $lines = [];
         $lines[] = "Halo {$name},";
@@ -207,7 +208,7 @@ class ReturnReminderService
         $lines[] = $this->headline($type);
         $lines[] = '';
         $lines[] = "Kode Booking   : {$rental->booking_code}";
-        $lines[] = "Batas Kembali : {$returnDate} (sampai akhir hari)";
+        $lines[] = "Batas Kembali : {$returnLabel}";
         $lines[] = 'Total Biaya   : Rp '.number_format((float) $rental->grand_total, 0, ',', '.');
 
         if (config('notifications.message.include_item_list', true)) {
@@ -329,21 +330,29 @@ class ReturnReminderService
     }
 
     /**
-     * Catatan denda keterlambatan.
+     * Catatan denda keterlambatan (per barang per hari, bukan per jam).
      */
     protected function lateFeeNote(Rental $rental): ?string
     {
-        $highest = 0.0;
+        $rates = $rental->details
+            ->map(fn ($detail): float => (float) $detail->late_fee_per_day_snapshot)
+            ->filter(fn (float $rate): bool => $rate > 0)
+            ->values();
 
-        foreach ($rental->details as $detail) {
-            $highest = max($highest, (float) $detail->late_fee_per_day_snapshot);
-        }
-
-        if ($highest <= 0) {
+        if ($rates->isEmpty()) {
             return null;
         }
 
-        return 'Keterlambatan pengembalian dikenakan denda hingga Rp '.number_format($highest, 0, ',', '.').' per hari per barang.';
+        $dailyTotal = (float) $rates->sum();
+        $uniqueRates = $rates->unique()->values();
+
+        $tariff = $uniqueRates->count() === 1
+            ? 'Rp '.number_format((float) $uniqueRates->first(), 0, ',', '.').' per barang per hari'
+            : 'sesuai tarif masing-masing barang per hari';
+
+        return 'Denda keterlambatan: '.$tariff
+            .' (total Rp '.number_format($dailyTotal, 0, ',', '.').' per hari untuk seluruh barang),'
+            .' dihitung setelah tanggal kembali (bukan per jam).';
     }
 
     /**

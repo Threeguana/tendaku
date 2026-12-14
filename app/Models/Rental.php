@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\Booking\RentalService;
+use App\Services\Realtime\VendorRealtimeNotifier;
 use App\Traits\BelongsToVendor;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -307,5 +308,31 @@ class Rental extends Model
     public function customerName(): string
     {
         return $this->customer?->name ?? $this->guest_name ?? 'Pelanggan Tendaku';
+    }
+
+    /**
+     * Ping realtime ke bell vendor saat pesanan baru masuk atau status berubah.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Rental $rental): void {
+            VendorRealtimeNotifier::ping(
+                (int) $rental->vendor_id,
+                VendorRealtimeNotifier::REASON_RENTAL_CREATED,
+                $rental->booking_code,
+            );
+        });
+
+        static::updated(function (Rental $rental): void {
+            if (! $rental->wasChanged('status')) {
+                return;
+            }
+
+            VendorRealtimeNotifier::ping(
+                (int) $rental->vendor_id,
+                VendorRealtimeNotifier::REASON_RENTAL_STATUS_CHANGED,
+                $rental->booking_code,
+            );
+        });
     }
 }
