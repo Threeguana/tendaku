@@ -123,7 +123,7 @@
                                         <a href="{{ route('vendor.packages.edit', $package) }}"
                                            class="p-2 rounded-lg text-avocado-700 bg-avocado-50 hover:bg-avocado-100 transition"
                                            title="Edit paket">
-                                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                                           <i data-lucide="edit-2" class="w-4 h-4"></i>
                                         </a>
                                         <form method="POST" action="{{ route('vendor.packages.destroy', $package) }}"
                                               onsubmit="return confirm('Hapus paket {{ addslashes($package->name) }}? Tindakan ini tidak dapat dibatalkan.');">

@@ -87,6 +87,7 @@ class ItemUnitManager extends Component
     {
         $this->resetValidation();
         $this->resetForm();
+        $this->generateBarcode();
         $this->showAddModal = true;
     }
 
@@ -127,10 +128,11 @@ class ItemUnitManager extends Component
     {
         $vendorId = (int) Auth::user()->vendor_id;
         do {
-            $code = 'BC-'.rand(100000, 999999);
-        } while (ItemUnit::withoutGlobalScope('vendor')->where('vendor_id', $vendorId)->where('barcode', $code)->exists());
+            $code = 'BC-'.random_int(100000, 999999);
+        } while (ItemUnit::withoutGlobalScope('vendor')->withTrashed()->where('vendor_id', $vendorId)->where('barcode', $code)->exists());
 
         $this->barcode = $code;
+        $this->resetErrorBag('barcode');
     }
 
     public function autoGenerateUnitCode(): void
@@ -170,6 +172,8 @@ class ItemUnitManager extends Component
     public function addUnit(): void
     {
         $vendorId = (int) Auth::user()->vendor_id;
+        $this->unitCode = strtoupper(trim($this->unitCode));
+        $this->barcode = trim($this->barcode);
 
         $this->validate([
             'masterItemId' => [
@@ -184,7 +188,7 @@ class ItemUnitManager extends Component
                 Rule::unique('item_units', 'unit_code')->where(fn ($q) => $q->where('vendor_id', $vendorId)->whereNull('deleted_at')),
             ],
             'barcode' => [
-                'nullable',
+                'required',
                 'string',
                 'max:100',
                 Rule::unique('item_units', 'barcode')->where(fn ($q) => $q->where('vendor_id', $vendorId)->whereNull('deleted_at')),
@@ -198,6 +202,8 @@ class ItemUnitManager extends Component
             'masterItemId.required' => 'Pilih produk induk untuk unit fisik ini.',
             'unitCode.required' => 'Kode unit wajib diisi.',
             'unitCode.unique' => 'Kode unit ini sudah digunakan pada toko Anda.',
+            'barcode.required' => 'Barcode wajib diisi.',
+            'barcode.max' => 'Barcode maksimal 100 karakter.',
             'barcode.unique' => 'Barcode ini sudah terdaftar pada unit lain di toko Anda.',
             'condition.required' => 'Kondisi fisik unit wajib dipilih.',
             'status.required' => 'Status operasional unit wajib dipilih.',
@@ -206,8 +212,8 @@ class ItemUnitManager extends Component
         ItemUnit::create([
             'vendor_id' => $vendorId,
             'master_item_id' => (int) $this->masterItemId,
-            'unit_code' => strtoupper(trim($this->unitCode)),
-            'barcode' => ! empty($this->barcode) ? trim($this->barcode) : null,
+            'unit_code' => $this->unitCode,
+            'barcode' => $this->barcode,
             'condition' => $this->condition,
             'status' => $this->status,
             'purchase_date' => ! empty($this->purchaseDate) ? $this->purchaseDate : null,
@@ -233,6 +239,9 @@ class ItemUnitManager extends Component
         }
 
         $vendorId = (int) Auth::user()->vendor_id;
+        $this->unitCode = strtoupper(trim($this->unitCode));
+        $this->barcode = trim($this->barcode);
+
         $unit = ItemUnit::withoutGlobalScope('vendor')
             ->where('vendor_id', $vendorId)
             ->findOrFail($this->selectedUnitId);
@@ -252,7 +261,7 @@ class ItemUnitManager extends Component
                     ->ignore($unit->id),
             ],
             'barcode' => [
-                'nullable',
+                'required',
                 'string',
                 'max:100',
                 Rule::unique('item_units', 'barcode')
@@ -264,6 +273,15 @@ class ItemUnitManager extends Component
             'purchaseDate' => ['nullable', 'date'],
             'purchasePrice' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'masterItemId.required' => 'Pilih produk induk untuk unit fisik ini.',
+            'unitCode.required' => 'Kode unit wajib diisi.',
+            'unitCode.unique' => 'Kode unit ini sudah digunakan pada toko Anda.',
+            'barcode.required' => 'Barcode wajib diisi.',
+            'barcode.max' => 'Barcode maksimal 100 karakter.',
+            'barcode.unique' => 'Barcode ini sudah terdaftar pada unit lain di toko Anda.',
+            'condition.required' => 'Kondisi fisik unit wajib dipilih.',
+            'status.required' => 'Status operasional unit wajib dipilih.',
         ]);
 
         // Cek jika sedang disewa pelanggan, cegah pengubahan status sepihak ke available tanpa alur return kasir
@@ -288,8 +306,8 @@ class ItemUnitManager extends Component
 
         $unit->update([
             'master_item_id' => (int) $this->masterItemId,
-            'unit_code' => strtoupper(trim($this->unitCode)),
-            'barcode' => ! empty($this->barcode) ? trim($this->barcode) : null,
+            'unit_code' => $this->unitCode,
+            'barcode' => $this->barcode,
             'condition' => $this->condition,
             'status' => $this->status,
             'purchase_date' => ! empty($this->purchaseDate) ? $this->purchaseDate : null,

@@ -333,7 +333,7 @@
 
                         <div>
                             <div class="flex items-center justify-between">
-                                <x-input-label value="Barcode (Opsional)" class="font-bold text-xs text-darkbrown-800" />
+                                <x-input-label value="Barcode *" class="font-bold text-xs text-darkbrown-800" />
                                 <button type="button" wire:click="generateBarcode" class="text-[10px] text-avocado-700 font-bold hover:underline">
                                     Buat Barcode
                                 </button>
@@ -444,8 +444,13 @@
                         </div>
 
                         <div>
-                            <x-input-label value="Barcode" class="font-bold text-xs text-darkbrown-800" />
-                            <x-text-input wire:model="barcode" class="w-full mt-1.5 font-mono text-xs" />
+                            <div class="flex items-center justify-between">
+                                <x-input-label value="Barcode *" class="font-bold text-xs text-darkbrown-800" />
+                                <button type="button" wire:click="generateBarcode" class="text-[10px] text-avocado-700 font-bold hover:underline">
+                                    Buat Barcode
+                                </button>
+                            </div>
+                            <x-text-input wire:model="barcode" class="w-full mt-1.5 font-mono text-xs" placeholder="Contoh: BC-829103" />
                             @error('barcode') <span class="text-red-500 text-xs mt-1 block font-medium">{{ $message }}</span> @enderror
                         </div>
                     </div>

@@ -101,6 +101,77 @@ class OwnerItemUnitTest extends TestCase
         ]);
     }
 
+    public function test_open_add_modal_automatically_generates_barcode(): void
+    {
+        $this->actingAs($this->owner1);
+
+        $component = Livewire::test(ItemUnitManager::class)
+            ->call('openAddModal')
+            ->assertSet('showAddModal', true)
+            ->assertSee('Barcode *')
+            ->assertDontSee('Barcode (Opsional)');
+
+        $generatedBarcode = $component->get('barcode');
+        $this->assertMatchesRegularExpression('/^BC-\d{6}$/', $generatedBarcode);
+
+        $component
+            ->set('masterItemId', (string) $this->item1->id)
+            ->set('unitCode', 'TND-AUTO')
+            ->call('addUnit')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('item_units', [
+            'vendor_id' => $this->vendor1->id,
+            'unit_code' => 'TND-AUTO',
+            'barcode' => $generatedBarcode,
+        ]);
+    }
+
+    public function test_barcode_is_required_when_adding_physical_unit(): void
+    {
+        $this->actingAs($this->owner1);
+
+        Livewire::test(ItemUnitManager::class)
+            ->call('openAddModal')
+            ->set('masterItemId', (string) $this->item1->id)
+            ->set('unitCode', 'TND-NOBARCODE')
+            ->set('barcode', '   ')
+            ->call('addUnit')
+            ->assertHasErrors(['barcode' => 'required'])
+            ->assertSee('Barcode wajib diisi.');
+
+        $this->assertDatabaseMissing('item_units', [
+            'vendor_id' => $this->vendor1->id,
+            'unit_code' => 'TND-NOBARCODE',
+        ]);
+    }
+
+    public function test_barcode_is_required_when_updating_physical_unit(): void
+    {
+        $unit = ItemUnit::create([
+            'vendor_id' => $this->vendor1->id,
+            'master_item_id' => $this->item1->id,
+            'unit_code' => 'TND-EDIT',
+            'barcode' => 'BC-123456',
+            'status' => 'available',
+            'condition' => 'good',
+        ]);
+
+        $this->actingAs($this->owner1);
+
+        Livewire::test(ItemUnitManager::class)
+            ->call('openEditModal', $unit->id)
+            ->set('barcode', '')
+            ->call('updateUnit')
+            ->assertHasErrors(['barcode' => 'required'])
+            ->assertSee('Barcode wajib diisi.');
+
+        $this->assertDatabaseHas('item_units', [
+            'id' => $unit->id,
+            'barcode' => 'BC-123456',
+        ]);
+    }
+
     public function test_barcode_and_unit_code_must_be_unique_per_vendor(): void
     {
         ItemUnit::create([

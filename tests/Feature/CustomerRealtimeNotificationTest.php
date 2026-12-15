@@ -25,6 +25,7 @@ class CustomerRealtimeNotificationTest extends TestCase
             'broadcasting.connections.pusher.key' => 'test-key',
             'broadcasting.connections.pusher.secret' => 'test-secret',
             'broadcasting.connections.pusher.app_id' => 'test-app',
+            'services.midtrans.server_key' => 'test-midtrans-server-key',
         ]);
     }
 

@@ -16,7 +16,7 @@
         ],
         [
             'label' => 'Kategori',
-            'icon' => 'tags',
+            'icon' => 'tag',
             'href' => route('vendor.categories.index'),
             'active' => request()->routeIs('vendor.categories.*'),
         ],
